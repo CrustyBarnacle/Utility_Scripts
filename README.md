@@ -214,6 +214,29 @@ Connecting a Bluetooth A2DP speaker manually with `bluetoothctl connect` reports
 | `pactl` | Migrating already-playing streams, bulk unmute | part of `pipewire-pulse` |
 | `rmpc` | Music playback | [rmpc](https://github.com/mierak/rmpc) |
 
+### Installation
+
+Run directly with Python (needs `dbus-next` installed, see Dependencies above):
+
+```
+./bt_speaker.py
+```
+
+Or build a standalone binary with PyInstaller, bundling the interpreter and `dbus-next` so no venv/pip install is needed on the target machine:
+
+```
+pip install pyinstaller
+pyinstaller bt_speaker.spec
+```
+
+This produces `dist/bt_speaker/`, containing the `bt_speaker` executable alongside an `_internal/` directory of bundled shared libraries — the whole `dist/bt_speaker/` folder has to move together, not just the binary. Copy it somewhere out of the way (e.g. `~/.local/bin/.utilities/bt_speaker/`) and symlink just the executable onto `PATH`:
+
+```
+ln -s ~/.local/bin/.utilities/bt_speaker/bt_speaker ~/.local/bin/bt_speaker
+```
+
+`build/` and `dist/` are gitignored — rerun `pyinstaller bt_speaker.spec` and re-copy after pulling changes rather than committing build artifacts.
+
 ### Configuration
 
 A Bluetooth MAC address ties a physical device to wherever this repo is pushed, so it isn't hardcoded in the script or committed to git. Set it (and optionally a default volume) in a config file, same pattern as [`weather.zsh`](#weatherzsh):
