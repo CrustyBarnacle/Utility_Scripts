@@ -131,14 +131,23 @@ async def connect_device(bus: MessageBus, mac: str) -> None:
     try:
         await device.call_connect()
     except DBusError as exc:
-        if exc.type != "br-connection-unknown":
+        if exc.type == "br-connection-unknown":
+            # BlueZ's connection-state tracking has drifted out of sync with
+            # the kernel's actual ACL link (stale leftover from a prior
+            # session) — an explicit Disconnect resets that state before
+            # retrying Connect.
+            print(f"BlueZ reported {exc.type}; resetting connection state and retrying...")
+            await device.call_disconnect()
+            await device.call_connect()
+        elif exc.type == "br-connection-canceled":
+            # BlueZ aborted the in-flight connect itself (transient radio/
+            # stack hiccup, no stale state to clear) — a brief pause then a
+            # plain retry is usually enough.
+            print(f"BlueZ reported {exc.type}; retrying...")
+            await asyncio.sleep(1)
+            await device.call_connect()
+        else:
             raise
-        # BlueZ's connection-state tracking has drifted out of sync with the
-        # kernel's actual ACL link (stale leftover from a prior session) —
-        # an explicit Disconnect resets that state before retrying Connect.
-        print(f"BlueZ reported {exc.type}; resetting connection state and retrying...")
-        await device.call_disconnect()
-        await device.call_connect()
 
     try:
         await asyncio.wait_for(connected_evt.wait(), timeout=CONNECT_TIMEOUT)
